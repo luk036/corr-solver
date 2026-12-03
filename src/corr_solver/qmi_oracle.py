@@ -73,6 +73,15 @@ class QMIOracle:
         """
         :param F: feature matrices, each of shape (n, m)
         :param F0: reference distribution matrix (n rows, m columns)
+
+        Examples:
+            >>> import numpy as np
+            >>> oracle = QMIOracle([np.eye(2)], np.eye(2))
+            >>> oracle.update(1.0)
+            >>> oracle.assess_feas(np.array([2.0])) is not None
+            True
+            >>> oracle.witness_sq() >= 0.0
+            True
         """
         _, m = F0.shape
         self.qmi = self.QMI(F, F0)

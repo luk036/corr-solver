@@ -52,6 +52,12 @@ class SolverConfig:
         Assign the fields instead of passing constructor kwargs: released
         ``ellalgo`` defines :class:`Options` with class-level defaults and no
         ``__init__``, which works with both that and the dev dataclass.
+
+        Examples:
+            >>> config = SolverConfig(max_iters=7, tolerance=1e-3)
+            >>> options = config.options()
+            >>> options.max_iters, options.tolerance
+            (7, 0.001)
         """
         options = Options()
         options.max_iters = self.max_iters
@@ -74,7 +80,16 @@ class Layout(Protocol):
 
 
 class MleLayout:
-    """Plain coefficient vector of length ``n`` (maximum-likelihood)."""
+    """Plain coefficient vector of length ``n`` (maximum-likelihood).
+
+    Examples:
+        >>> layout = MleLayout()
+        >>> value, point = layout.initial(np.eye(2), 3)
+        >>> value, point.tolist()
+        (4.0, [1.0, 0.0, 0.0])
+        >>> layout.extract(point).tolist()
+        [1.0, 0.0, 0.0]
+    """
 
     def __init__(self, config: SolverConfig = SolverConfig()) -> None:
         self.config = config
@@ -91,7 +106,14 @@ class MleLayout:
 
 
 class LSQBsearchLayout:
-    """Plain coefficient vector of length ``n`` (least-squares feasibility)."""
+    """Plain coefficient vector of length ``n`` (least-squares feasibility).
+
+    Examples:
+        >>> layout = LSQBsearchLayout()
+        >>> value, point = layout.initial(np.eye(2), 2)
+        >>> value, point.tolist()
+        (16.0, [1.0, 0.0])
+    """
 
     def __init__(self, config: SolverConfig = SolverConfig()) -> None:
         self.config = config
@@ -108,7 +130,16 @@ class LSQBsearchLayout:
 
 
 class LSQAugmentedLayout:
-    """Augmented ``(coeffs..., t)`` of length ``n + 1`` (least-squares optimization)."""
+    """Augmented ``(coeffs..., t)`` of length ``n + 1`` (least-squares optimization).
+
+    Examples:
+        >>> layout = LSQAugmentedLayout()
+        >>> value, point = layout.initial(np.eye(2), 2)
+        >>> len(value), len(point), float(point[0]), bool(np.isclose(point[-1], 1.0))
+        (3, 3, 1.0, True)
+        >>> layout.extract(np.array([1.0, 2.0, 3.0])).tolist()
+        [1.0, 2.0]
+    """
 
     def __init__(self, config: SolverConfig = SolverConfig()) -> None:
         self.config = config
@@ -133,6 +164,16 @@ def cutting_plane_core(Y: Arr, n: int, omega: Any, layout: Layout) -> CoreResult
     """Run ``cutting_plane_optim`` with the given layout.
 
     :return: a :class:`~corr_solver.types.CoreResult`
+
+    Examples:
+        >>> class Oracle:
+        ...     def assess_optim(self, xc, t):
+        ...         return (np.ones_like(xc), 0.0), float(xc @ xc)
+        >>> result = cutting_plane_core(
+        ...     np.eye(2), 2, Oracle(), MleLayout(SolverConfig(max_iters=3))
+        ... )
+        >>> len(result.coeffs)
+        2
     """
     val, x = layout.initial(Y, n)
     xbest, _, num_iters = cutting_plane_optim(
@@ -147,6 +188,16 @@ def bsearch_core(Y: Arr, n: int, Q: Any, layout: Layout) -> CoreResult:
     """Run bisection on the objective with the given layout.
 
     :return: a :class:`~corr_solver.types.CoreResult`
+
+    Examples:
+        >>> class Feas:
+        ...     def update(self, t): pass
+        ...     def assess_feas(self, x): return None
+        >>> result = bsearch_core(
+        ...     np.eye(2), 2, Feas(), LSQBsearchLayout(SolverConfig(max_iters=20))
+        ... )
+        >>> len(result.coeffs)
+        2
     """
     val, x = layout.initial(Y, n)
     options = layout.config.options()
@@ -166,6 +217,16 @@ def lsq_corr_core(
     :param Q: feasibility oracle
     :param config: solver constants; defaults to :class:`SolverConfig`
     :return: a :class:`~corr_solver.types.CoreResult`
+
+    Examples:
+        >>> class Feas:
+        ...     def update(self, t): pass
+        ...     def assess_feas(self, x): return None
+        >>> result = lsq_corr_core(
+        ...     np.eye(2), 2, Feas(), SolverConfig(max_iters=20)
+        ... )
+        >>> len(result.coeffs)
+        2
     """
     return bsearch_core(Y, n, Q, LSQBsearchLayout(config or SolverConfig()))
 
@@ -180,6 +241,16 @@ def lsq_corr_core2(
     :param omega: optimization oracle
     :param config: solver constants; defaults to :class:`SolverConfig`
     :return: a :class:`~corr_solver.types.CoreResult`
+
+    Examples:
+        >>> class Oracle:
+        ...     def assess_optim(self, xc, t):
+        ...         return (np.ones_like(xc), 0.0), float(xc @ xc)
+        >>> result = lsq_corr_core2(
+        ...     np.eye(2), 2, Oracle(), SolverConfig(max_iters=3)
+        ... )
+        >>> len(result.coeffs)
+        2
     """
     res = cutting_plane_core(Y, n, omega, LSQAugmentedLayout(config or SolverConfig()))
     if res.coeffs is None:
@@ -197,5 +268,15 @@ def mle_corr_core(
     :param omega: optimization oracle
     :param config: solver constants; defaults to :class:`SolverConfig`
     :return: a :class:`~corr_solver.types.CoreResult`
+
+    Examples:
+        >>> class Oracle:
+        ...     def assess_optim(self, xc, t):
+        ...         return (np.ones_like(xc), 0.0), float(xc @ xc)
+        >>> result = mle_corr_core(
+        ...     np.eye(2), 2, Oracle(), SolverConfig(max_iters=3)
+        ... )
+        >>> len(result.coeffs)
+        2
     """
     return cutting_plane_core(Y, n, omega, MleLayout(config or SolverConfig()))

@@ -32,6 +32,13 @@ class PureLMI0Oracle:
     The MLE oracles ask every backend's ``lmi0`` for ``sqrt``; ``ellalgo`` only
     exposes it through ``ldlt_mgr``, so this adapter levels the interface.
     Composing rather than subclassing keeps it decoupled from ellalgo internals.
+
+    Examples:
+        >>> import numpy as np
+        >>> oracle = PureLMI0Oracle([np.eye(2)])
+        >>> oracle.assess_feas(np.array([1.0]))
+        >>> bool(np.allclose(oracle.sqrt(), np.eye(2)))
+        True
     """
 
     def __init__(self, F: List[Arr]) -> None:
@@ -47,7 +54,24 @@ class PureLMI0Oracle:
 
 
 class PurePythonBackend:
-    """Oracles written in pure Python (``ellalgo`` plus this package)."""
+    """Oracles written in pure Python (``ellalgo`` plus this package).
+
+    Examples:
+        >>> import numpy as np
+        >>> backend = PurePythonBackend()
+        >>> backend.lmi0([np.eye(2)]).assess_feas(np.array([1.0]))
+        >>> backend.lmi([np.eye(2)], np.eye(2)).assess_feas(
+        ...     np.array([1.0])
+        ... ) is not None
+        True
+        >>> qmi = backend.qmi([np.eye(2)], np.eye(2))
+        >>> qmi.assess_feas(np.array([2.0])) is not None
+        True
+        >>> qmi.witness_sq() >= 0.0
+        True
+        >>> type(backend.lsq([np.eye(2)], np.eye(2))).__name__
+        'lsq_oracle'
+    """
 
     def lmi0(self, F: List[Arr]) -> SqrtFeasibilityOracle:
         """Return an oracle for ``sum_k F_k x_k >= 0``."""
@@ -69,12 +93,22 @@ class PurePythonBackend:
 
 
 def default_backend() -> OracleBackend:
-    """Return the default (pure-Python) oracle backend."""
+    """Return the default (pure-Python) oracle backend.
+
+    Examples:
+        >>> isinstance(default_backend(), PurePythonBackend)
+        True
+    """
     return PurePythonBackend()
 
 
 def _numba_backend() -> OracleBackend:
-    """Import and construct the Numba backend lazily (optional dependency)."""
+    """Import and construct the Numba backend lazily (optional dependency).
+
+    Examples:
+        >>> type(_numba_backend()).__name__
+        'NumbaBackend'
+    """
     from .numba_oracles import NumbaBackend
 
     return NumbaBackend()
@@ -91,6 +125,16 @@ def make_backend(name: str = "python") -> OracleBackend:
 
     :param name: ``"python"`` (default) or ``"numba"``
     :return: the matching backend
+
+    Examples:
+        >>> type(make_backend()).__name__
+        'PurePythonBackend'
+        >>> type(make_backend("numba")).__name__
+        'NumbaBackend'
+        >>> make_backend("bogus")
+        Traceback (most recent call last):
+            ...
+        ValueError: unknown oracle backend: 'bogus'
     """
     try:
         factory = _BACKENDS[name]

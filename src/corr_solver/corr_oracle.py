@@ -50,6 +50,10 @@ def create_2d_sites(nx: int = 5, ny: int = 4) -> Arr:
     :param ny: The parameter `ny` represents the number of rows in the 2D sites object, defaults to 4
         (optional)
     :return: The function `create_2d_sites` returns a 2D array representing the location of sites.
+
+    Examples:
+        >>> create_2d_sites(3, 2).shape
+        (6, 2)
     """
     num_grid = nx * ny
     s_end = np.array([10.0, 8.0])
@@ -112,6 +116,14 @@ def create_2d_isotropic(
     :param var: signal standard deviation
     :param tau: observation-noise standard deviation
     :return: a biased sample covariance matrix `Y`.
+
+    Examples:
+        >>> site = create_2d_sites(3, 2)
+        >>> Y = create_2d_isotropic(site, N=10, rng=np.random.RandomState(0))
+        >>> Y.shape
+        (6, 6)
+        >>> bool(np.allclose(Y, Y.T))
+        True
     """
     dist_sq = squareform(pdist(site, "sqeuclidean"))
     return _sample_from_dist_sq(dist_sq, N, rng, kernel, rate, var, tau)
@@ -140,6 +152,14 @@ def create_2d_anisotropic(
     :param var: signal standard deviation
     :param tau: observation-noise standard deviation
     :return: a biased sample covariance matrix `Y`.
+
+    Examples:
+        >>> site = create_2d_sites(3, 2)
+        >>> Y = create_2d_anisotropic(site, 1.0, 3.0, N=10)
+        >>> Y.shape
+        (6, 6)
+        >>> bool(np.allclose(Y, Y.T))
+        True
     """
     dx = site[:, None, 0] - site[None, :, 0]
     dy = site[:, None, 1] - site[None, :, 1]
@@ -176,5 +196,19 @@ def corr_poly(
         1. A polynomial object representing the polynomial fit to the data.
         2. The number of iterations performed during the correction process.
         3. A boolean value indicating whether a feasible solution was found.
+
+    Examples:
+        >>> site = create_2d_sites(3, 2)
+        >>> Y = create_2d_isotropic(site, N=10, rng=np.random.RandomState(0))
+        >>> from corr_solver.lsq_corr_oracle import lsq_oracle
+        >>> from corr_solver.solvers import lsq_corr_core2
+        >>> poly, niter, feasible = corr_poly(
+        ...     Y, site, 2, lsq_oracle, lsq_corr_core2,
+        ...     SolverConfig(max_iters=30),
+        ... )
+        >>> type(poly).__name__
+        'poly1d'
+        >>> feasible
+        True
     """
     return fit(Y, site, m, oracle, corr_core, PolynomialBasis(), config)

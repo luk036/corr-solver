@@ -20,6 +20,12 @@ def omega_of(x: Arr, Sigma: List[Arr]) -> Arr:
     :param x: coefficient vector
     :param Sigma: basis matrices
     :return: the assembled matrix
+
+    Examples:
+        >>> import numpy as np
+        >>> omega_of(np.array([1.0, 2.0]), [np.eye(2), np.eye(2)])
+        array([[3., 0.],
+               [0., 3.]])
     """
     return sum(c * F for c, F in zip(x, Sigma))
 
@@ -31,6 +37,15 @@ def mle_obj(x: Arr, Sigma: List[Arr], Y: Arr) -> float:
     :param Sigma: basis matrices
     :param Y: biased sample covariance matrix
     :return: the MLE objective value
+
+    Examples:
+        >>> import numpy as np
+        >>> I = np.eye(2)
+        >>> value = mle_obj(np.array([1.0, 2.0]), [I, I], I)
+        >>> bool(np.isclose(value, np.log(9.0) + 2.0 / 3.0))
+        True
+        >>> mle_obj(np.array([-1.0]), [np.eye(3)], np.eye(3))
+        inf
     """
     Om = omega_of(x, Sigma)
     sign, logdet = np.linalg.slogdet(Om)
@@ -52,6 +67,15 @@ def mle_corr_mtx(Y: Arr, eps: float = 1e-8) -> Arr:
     :param Y: biased sample covariance matrix
     :param eps: relative eigenvalue floor applied when ``Y`` is not positive definite
     :return: the positive-definite ``Omega_0^-1``
+
+    Examples:
+        >>> import numpy as np
+        >>> bool(np.allclose(mle_corr_mtx(np.eye(2)), np.eye(2)))
+        True
+        >>> not_pd = np.array([[1.0, 2.0], [2.0, 1.0]])
+        >>> matrix = mle_corr_mtx(not_pd)
+        >>> bool(np.all(np.linalg.eigvalsh(matrix) > 0.0))
+        True
     """
     sym = (Y + Y.T) / 2.0
     w, V = np.linalg.eigh(sym)
@@ -66,6 +90,12 @@ def inverse_sqrt_gram(R: Arr, Y: Arr) -> Tuple[Arr, Arr]:
     :param R: upper-triangular factor with ``Omega = R^T R``
     :param Y: biased sample covariance matrix
     :return: the pair ``(S, S @ Y)``
+
+    Examples:
+        >>> import numpy as np
+        >>> S, SY = inverse_sqrt_gram(np.eye(2), np.eye(2))
+        >>> bool(np.allclose(S, np.eye(2)) and np.allclose(SY, np.eye(2)))
+        True
     """
     invR = np.linalg.inv(R)
     S = invR @ invR.T

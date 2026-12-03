@@ -32,6 +32,13 @@ def construct_distance_matrix(site: Arr) -> Arr:
         of each site
     :type site: Arr
     :return: a distance matrix object.
+
+    Examples:
+        >>> import numpy as np
+        >>> site = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 2.0]])
+        >>> D = construct_distance_matrix(site)
+        >>> float(D[0, 1]), float(D[0, 2])
+        (1.0, 2.0)
     """
     return squareform(pdist(site))
 
@@ -47,6 +54,15 @@ def construct_poly_matrix(site: Arr, m: int) -> List[Arr]:
     :param m: The parameter `m` represents the degree of the polynomial. It determines the number of
         distance matrices that will be constructed
     :return: The function `construct_poly_matrix` returns a list of arrays.
+
+    Examples:
+        >>> import numpy as np
+        >>> site = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 2.0]])
+        >>> Sigma = construct_poly_matrix(site, 3)
+        >>> len(Sigma)
+        3
+        >>> Sigma[0].tolist()
+        [[1.0, 1.0, 1.0], [1.0, 1.0, 1.0], [1.0, 1.0, 1.0]]
     """
     n = len(site)
     D1 = construct_distance_matrix(site)
@@ -69,6 +85,14 @@ def mono_oracle(x: Arr) -> Optional[Cut]:
         with the same length as `x`, where elements are set to -1.0 and 1.0 to enforce the monotonic
         decreasing constraint. `fj` is the difference between the next element and the current element in
         `x`.
+
+    Examples:
+        >>> import numpy as np
+        >>> mono_oracle(np.array([1.0, 0.0])) is None
+        True
+        >>> g, fj = mono_oracle(np.array([0.0, 2.0]))
+        >>> g.tolist(), float(fj)
+        ([-1.0, 1.0], 2.0)
     """
     # monotonic decreasing constraint
     n = len(x)
@@ -125,6 +149,26 @@ class MonotoneDecreasingOracle(OracleDecorator):
         "``len(x) - 1``" for :meth:`assess_optim` (dropping a trailing objective
         variable). Pass ``m`` explicitly when the solver core passes coefficients
         only, as the MLE core does.
+
+    Examples:
+        >>> import numpy as np
+        >>> class Base:
+        ...     def __init__(self): self.t = None
+        ...     def update(self, t): self.t = t
+        ...     def assess_feas(self, x): return "ok"
+        ...     def assess_optim(self, x, t): return "ok"
+        >>> mono = MonotoneDecreasingOracle(Base())
+        >>> float(mono.assess_feas(np.array([0.0, 1.0]))[1])
+        1.0
+        >>> mono.assess_feas(np.array([1.0, 0.0]))
+        'ok'
+        >>> float(mono.assess_optim(np.array([0.0, 1.0, 0.5]), 0.0)[0][1])
+        1.0
+        >>> mono.assess_optim(np.array([1.0, 0.0, 0.5]), 0.0)
+        'ok'
+        >>> mono.update(3.0)
+        >>> mono.basis.t
+        3.0
     """
 
     def __init__(self, basis: Any, n_coeff: Optional[int] = None) -> None:
@@ -173,6 +217,17 @@ def generate_bspline_info(site: Arr, m: int) -> Tuple[List[Arr], np.ndarray, int
     :param m: The parameter `m` represents the number of B-spline basis functions to generate. It
         determines the number of basis functions that will be used to approximate the input data
     :return: The function `generate_bspline_info` returns three values: `Sigma`, `t`, and `k`.
+
+    Examples:
+        >>> import numpy as np
+        >>> site = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 2.0]])
+        >>> Sigma, t, k = generate_bspline_info(site, 4)
+        >>> len(Sigma), k
+        (4, 2)
+        >>> generate_bspline_info(site, 2)
+        Traceback (most recent call last):
+            ...
+        ValueError: quadratic B-spline needs m >= 3 control points, got 2
     """
     k = 2  # quadratic bspline
     if m < k + 1:
@@ -216,7 +271,17 @@ class Basis(Protocol):
 
 
 class PolynomialBasis:
-    """Power-series basis (``Sigma_k = D.^k``); the curve is a ``numpy.poly1d``."""
+    """Power-series basis (``Sigma_k = D.^k``); the curve is a ``numpy.poly1d``.
+
+    Examples:
+        >>> import numpy as np
+        >>> site = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 2.0]])
+        >>> model = PolynomialBasis().build(site, 2)
+        >>> len(model.matrices)
+        2
+        >>> type(model.curve(np.array([1.0, 2.0]))).__name__
+        'poly1d'
+    """
 
     def build(self, site: Arr, m: int) -> BasisModel:
         """Return the polynomial basis with no extra oracle constraint."""
@@ -230,7 +295,17 @@ class PolynomialBasis:
 
 
 class BSplineBasis:
-    """Quadratic B-spline basis with a monotone-decreasing coefficient constraint."""
+    """Quadratic B-spline basis with a monotone-decreasing coefficient constraint.
+
+    Examples:
+        >>> import numpy as np
+        >>> site = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 2.0]])
+        >>> model = BSplineBasis().build(site, 4)
+        >>> len(model.matrices)
+        4
+        >>> callable(model.curve)
+        True
+    """
 
     def build(self, site: Arr, m: int) -> BasisModel:
         """Return the B-spline basis, capturing its knots inside the model."""
@@ -266,6 +341,21 @@ def fit(
     :param config: solver constants forwarded to ``corr_core``; defaults to its
         own :class:`~corr_solver.solvers.SolverConfig`
     :return: the fitted curve, the iteration count and a feasibility flag
+
+    Examples:
+        >>> import numpy as np
+        >>> from corr_solver.corr_oracle import create_2d_isotropic, create_2d_sites
+        >>> site = create_2d_sites(3, 2)
+        >>> Y = create_2d_isotropic(site, N=10, rng=np.random.RandomState(0))
+        >>> result = fit(Y, site, 2, config=SolverConfig(max_iters=30))
+        >>> type(result.curve).__name__
+        'poly1d'
+        >>> result.feasible
+        True
+        >>> fit(Y, site, 2, oracle=lsq_oracle)
+        Traceback (most recent call last):
+            ...
+        ValueError: pass both `oracle` and `corr_core`, or neither
     """
     basis = PolynomialBasis() if basis is None else basis
     model = basis.build(site, m)

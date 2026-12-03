@@ -41,6 +41,19 @@ class lsq_oracle:
              x[n+1]*I - F(x)^T F(x) >= 0
 
     where ``F(x) = F[1] x[1] + ... + F[n] x[n]`` and ``{Fk}i,j = Ψk(||sj - si||)``
+
+    Examples:
+        >>> import numpy as np
+        >>> oracle = lsq_oracle([np.eye(2)], np.eye(2))
+        >>> cut, value = oracle.assess_optim(np.array([1.0, 0.5]), 0.0)
+        >>> float(cut[0][-1]), value
+        (1.0, None)
+        >>> cut, value = oracle.assess_optim(np.array([-1.0, 0.5]), 0.0)
+        >>> value is None
+        True
+        >>> cut, value = oracle.assess_optim(np.array([0.5, 0.0]), 0.0)
+        >>> value is None
+        True
     """
 
     def __init__(self, F: List[Arr], F0: Arr, backend: Optional[OracleBackend] = None):

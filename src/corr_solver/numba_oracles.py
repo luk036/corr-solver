@@ -336,7 +336,28 @@ class NumbaLMIOracle:
 
 
 class NumbaBackend:
-    """Numba-compiled oracle family, mirroring ``PurePythonBackend``."""
+    """Numba-compiled oracle family, mirroring ``PurePythonBackend``.
+
+    Examples:
+        >>> import numpy as np
+        >>> backend = NumbaBackend()
+        >>> lmi0 = backend.lmi0([np.eye(2)])
+        >>> lmi0.assess_feas(np.array([1.0]))
+        >>> bool(np.allclose(lmi0.sqrt(), np.eye(2)))
+        True
+        >>> backend.lmi([np.eye(2)], np.eye(2)).assess_feas(
+        ...     np.array([1.0])
+        ... ) is not None
+        True
+        >>> qmi = backend.qmi([np.eye(2)], np.eye(2))
+        >>> qmi.update(1.0)
+        >>> qmi.assess_feas(np.array([2.0])) is not None
+        True
+        >>> qmi.witness_sq() >= 0.0
+        True
+        >>> type(backend.lsq([np.eye(2)], np.eye(2))).__name__
+        'lsq_oracle'
+    """
 
     def lmi0(self, mat_f: List[Arr]) -> SqrtFeasibilityOracle:
         """Return an oracle for ``sum_k F_k x_k >= 0``."""

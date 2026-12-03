@@ -13,23 +13,53 @@ from .types import Arr
 
 
 def gaussian(r2: Arr, rate: float) -> Arr:
-    """``exp(-rate * r2)``."""
+    """``exp(-rate * r2)``.
+
+    Examples:
+        >>> import numpy as np
+        >>> bool(np.allclose(gaussian(np.array([0.0, 1.0]), 1.0),
+        ...                  [1.0, np.exp(-1.0)]))
+        True
+    """
     return np.exp(-rate * r2)
 
 
 def exponential(r2: Arr, rate: float) -> Arr:
-    """Matern 1/2: ``exp(-rate * r)``."""
+    """Matern 1/2: ``exp(-rate * r)``.
+
+    Examples:
+        >>> import numpy as np
+        >>> bool(np.allclose(exponential(np.array([0.0, 1.0]), 1.0),
+        ...                  [1.0, np.exp(-1.0)]))
+        True
+    """
     return np.exp(-rate * np.sqrt(r2))
 
 
 def matern32(r2: Arr, rate: float) -> Arr:
-    """Matern 3/2: ``(1 + rate r) exp(-rate r)``."""
+    """Matern 3/2: ``(1 + rate r) exp(-rate r)``.
+
+    Examples:
+        >>> import numpy as np
+        >>> bool(np.allclose(matern32(np.array([0.0, 1.0]), 1.0),
+        ...                  [1.0, 2.0 * np.exp(-1.0)]))
+        True
+    """
     z = rate * np.sqrt(r2)
     return np.exp(np.log1p(z) - z)
 
 
 def matern52(r2: Arr, rate: float) -> Arr:
-    """Matern 5/2: ``(1 + rate r + (rate r)^2 / 3) exp(-rate r)``."""
+    """Matern 5/2: ``(1 + rate r + (rate r)^2 / 3) exp(-rate r)``.
+
+    Examples:
+        >>> import numpy as np
+        >>> bool(np.allclose(matern52(np.array([0.0, 1.0]), 1.0),
+        ...                  [1.0, (1.0 + 1.0 + 1.0 / 3.0) * np.exp(-1.0)]))
+        True
+        >>> sorted(KERNELS)
+        ['exponential', 'gaussian', 'matern32', 'matern52']
+    """
     z = rate * np.sqrt(r2)
     return np.exp(np.log1p(z + z**2 / 3.0) - z)
 

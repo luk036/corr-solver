@@ -34,6 +34,16 @@ class cccp_mle_oracle(MleOptimOracle):
     :param Sigma: basis matrices ``[Sigma_1, ..., Sigma_n]``
     :param Y: biased sample covariance matrix
     :param M: ``Omega_k^-1`` at the current iterate, i.e. the linearization centre
+
+    Examples:
+        >>> import numpy as np
+        >>> oracle = cccp_mle_oracle([np.eye(2)], np.eye(2), np.eye(2))
+        >>> oracle._first_cut(np.array([1.0]))
+        >>> bool(np.allclose(oracle._sqrt(), np.eye(2)))
+        True
+        >>> value, grad = oracle._value_and_grad(np.array([1.0]), np.eye(2))
+        >>> value, grad.tolist()
+        (4.0, [0.0])
     """
 
     def __init__(self, Sigma: List[Arr], Y: Arr, M: Arr) -> None:
@@ -82,6 +92,19 @@ def cccp_mle(
     :param wrapper: optional ``oracle -> oracle`` hook, e.g. a monotonicity wrapper
     :param config: solver constants; defaults to :class:`SolverConfig`
     :return: the final coefficient vector and the number of rounds used
+
+    Examples:
+        >>> site = np.array([[0.0, 0.0], [1.0, 0.0], [0.0, 2.0]])
+        >>> Sigma = [np.eye(3), np.array([[0.0, 1.0, 0.0],
+        ...                               [1.0, 0.0, 1.0],
+        ...                               [0.0, 1.0, 0.0]])]
+        >>> Y = 2.0 * np.eye(3)
+        >>> x, rounds = cccp_mle(
+        ...     Y, Sigma, np.array([2.0, 0.0]), n_outer=2,
+        ...     config=SolverConfig(max_iters=20),
+        ... )
+        >>> x.shape, rounds >= 1
+        ((2,), True)
     """
     config = SolverConfig() if config is None else config
     options = config.options()

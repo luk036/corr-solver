@@ -20,6 +20,22 @@ class MleOptimOracle:
     feasible matrix, and compares the objective against the best-so-far value
     ``t``. Subclasses plug in the pieces through :meth:`_first_cut`,
     :meth:`_sqrt` and :meth:`_value_and_grad`.
+
+    Examples:
+        >>> import numpy as np
+        >>> class Demo(MleOptimOracle):
+        ...     def _sqrt(self):
+        ...         return np.eye(2)
+        ...     def _value_and_grad(self, x, R):
+        ...         return 1.0, np.zeros_like(x)
+        >>> Demo()._first_cut(np.array([0.0])) is None
+        True
+        >>> cut, value = Demo().assess_optim(np.array([0.0]), 0.0)
+        >>> cut[1], value
+        (1.0, None)
+        >>> cut, value = Demo().assess_optim(np.array([0.0]), 2.0)
+        >>> cut[1], value
+        (0.0, 1.0)
     """
 
     lmi0: Any
