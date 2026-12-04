@@ -86,9 +86,7 @@ def fig_corr(site, problems, rows, out: Path):
                 lw=1.5,
                 label="true kernel y",
             )
-        r = next(
-            r for r in rows if r["solver"] == "LSQ-opt" and r["problem"] == pname
-        )
+        r = next(r for r in rows if r["solver"] == "LSQ-opt" and r["problem"] == pname)
         ax.plot(grid, r["fitted"](grid), lw=2.4, color=C["blue"], label="LSQ-opt")
         ax.set_title(pname, color=C["dark"])
         ax.set_xlabel("Distance h")
